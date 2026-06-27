@@ -85,6 +85,7 @@ all = [
 # resolve to ``brailix.cli:main``, a thin frontend over ``brailix.Pipeline``.
 [project.scripts]
 brailix = "brailix.cli:main"
+brailix-exam = "brailix.exam.cli:main"
 
 [dependency-groups]
 dev = [
