@@ -22,7 +22,7 @@ from brailix.backend.math.handlers.accents import (
     _is_accent_leaf,
     _is_accent_mark_node,
 )
-from brailix.backend.math.handlers.leaves import _emit_function_name
+from brailix.backend.math.handlers.leaves import _emit_as_mo, _emit_function_name
 from brailix.backend.math.utils import (
     _emit_structure,
     _is_atomic,
@@ -160,7 +160,9 @@ def _emit_regular_script(
             if not (simplify and _is_atomic(sub)):
                 _emit_structure(cells, mctx, "script.close", role="math_script_close")
     if sup is not None:
-        if _is_accent_leaf(mctx, sup):
+        if _is_degree_circle_sup(sup):
+            _emit_as_mo(cells, mctx, "°")
+        elif _is_accent_leaf(mctx, sup):
             # Postfix mark (prime ′) — NOT an exponent: skip the indicator
             # ⠌ and close; the mark's cells carry their own upper-right mark
             # (⠨⠔). So x' = x + ⠨⠔, not x + ⠌ + ⠨⠔. Order-wise it fills
@@ -174,6 +176,19 @@ def _emit_regular_script(
                 if not (simplify and _is_atomic(sup)):
                     _emit_structure(cells, mctx, "script.close", role="math_script_close")
     mctx.need_number_sign = True
+
+
+def _is_degree_circle_sup(elem: ET.Element) -> bool:
+    """latex2mathml renders ``^\\circ`` as a superscripted U+2218 small circle.
+
+    In superscript position that is the common LaTeX spelling of a degree
+    sign, while a bare ``\\circ`` remains a distinct operator/symbol.
+    """
+    if elem.tag == "mo" and (elem.text or "").strip() == "∘":
+        return True
+    if elem.tag == "mrow" and len(elem) == 1 and not (elem.text or "").strip():
+        return _is_degree_circle_sup(elem[0])
+    return False
 
 
 def _emit_big_op_script(
